@@ -10,20 +10,18 @@ import {
   Award, Upload, Loader2, Sparkles, Image as ImageIcon, CheckCircle2
 } from 'lucide-react';
 
-import { STORAGE_KEY, SETTINGS_KEY, SEED_KEY, STRATEGIES, MARKETS, MISTAKES, EMOTIONS } from './lib/constants.js';
+import { STORAGE_KEY, SETTINGS_KEY, STRATEGIES, MARKETS, MISTAKES, EMOTIONS } from './lib/constants.js';
 import { storage } from './lib/storage.js';
 import { calcTrade, calcNotional, calcMargin, fmt, fmtPct, fmt$, dateKey } from './lib/calculations.js';
 import { extractTradeFromImage, fileToBase64, compressImage, extractionEnabled } from './lib/extraction.js';
-import { SEED_TRADES } from './lib/seedTrades.js';
-import { SEED_TRADES_AUG } from './lib/seedTradesAug.js';
 
 // ============ MAIN APP ============
 export default function App() {
   const [trades, setTrades] = useState([]);
   const [settings, setSettings] = useState({
-    startingCapital: 885.30,
+    startingCapital: 1000,
     dailyLossLimit: 3,
-    leverage: 500,
+    leverage: 100,
     name: 'Trader'
   });
   const [view, setView] = useState('dashboard');
@@ -38,40 +36,8 @@ export default function App() {
   // Load from storage
   useEffect(() => {
     (async () => {
-      const seedApplied = await storage.get(SEED_KEY, false);
-      let t = await storage.get(STORAGE_KEY, []);
-      let s = await storage.get(SETTINGS_KEY, { startingCapital: 885.30, dailyLossLimit: 3, leverage: 500, name: 'Trader' });
-
-      // Seed MT5 trades + matching capital on very first run only
-      if (!seedApplied && t.length === 0) {
-        t = SEED_TRADES;
-        s = { ...s, startingCapital: 885.30, leverage: 500 };
-        await storage.set(STORAGE_KEY, t);
-        await storage.set(SETTINGS_KEY, s);
-        await storage.set(SEED_KEY, true);
-      }
-
-      // v3: merge Aug-Sep MT5 trades once; capital = 885.30 (Apr-May net) + 4319.30 (Aug-Sep net deposits)
-      const v3 = await storage.get('seed_v3_applied', false);
-      if (!v3) {
-        const have = new Set(t.map(x => x.id));
-        t = [...t, ...SEED_TRADES_AUG.filter(x => !have.has(x.id))];
-        s = { ...s, startingCapital: 5204.60 };
-        await storage.set(STORAGE_KEY, t);
-        await storage.set(SETTINGS_KEY, s);
-        await storage.set('seed_v3_applied', true);
-      }
-
-      // v4: keep ONLY the Aug-Sep 2026 MT5 trades. Capital = net deposits (4639.30 - 320.00)
-      const v4 = await storage.get('seed_v4_applied', false);
-      if (!v4) {
-        t = SEED_TRADES_AUG;
-        s = { ...s, startingCapital: 4319.30 };
-        await storage.set(STORAGE_KEY, t);
-        await storage.set(SETTINGS_KEY, s);
-        await storage.set('seed_v4_applied', true);
-      }
-
+      const t = await storage.get(STORAGE_KEY, []);
+      const s = await storage.get(SETTINGS_KEY, { startingCapital: 1000, dailyLossLimit: 3, leverage: 100, name: 'Trader' });
       setTrades(t);
       setSettings(s);
       setLoaded(true);
